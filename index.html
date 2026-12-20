@@ -75,6 +75,8 @@ input[type=file]{font-size:14px}
 
 <div class="box" id="aibox"><span class="t">✦ IA · Générateur de formules</span>
 <textarea id="aiq" rows="3" placeholder="Décris le son : ex. « un kick techno à 130 bpm avec une mélodie triste en la mineur »"></textarea>
+<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px">Utiliser ma clé OpenRouter</summary>
+<div class="grid" style="margin-top:8px;grid-template-columns:1fr"><label>Clé API<input id="orkey" type="password" placeholder="sk-or-v1-..." autocomplete="off" autocapitalize="off"></label><label>Modèle<input id="ormodel" type="text" value="anthropic/claude-sonnet-4.5" autocapitalize="off"></label><button id="orsave" class="ghost">Enregistrer sur cet appareil</button></div></details>
 <label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px;text-transform:none;font-size:13px"><input type="checkbox" id="aievo" checked style="width:auto"> Suite évolutive (ne se répète pas en boucle)</label>
 <div class="bar"><button id="aigo">&#10022; Générer</button><button id="aimod">Modifier l'actuel</button></div>
 <div class="chips">
@@ -319,7 +321,17 @@ function frameAscii(){
 }
 /* ---------- IA ---------- */
 let SM=null;
-(async()=>{try{SM=await window.claude?.use("sample")}catch(e){SM=null}if(!SM)$("#aibox").hidden=true})();
+(async()=>{try{SM=await window.claude?.use("sample")}catch(e){SM=null}if(!SM&&!$("#orkey").value.trim())$("#aistat").textContent="! IA indisponible ici. Mets ta clé OpenRouter (fichier téléchargé) ou ouvre le lien claude.ai connecté."})();
+const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$('#orkey').value=LS.get('or_key');$('#ormodel').value=LS.get('or_model')||$('#ormodel').value;
+$('#orsave').onclick=()=>{LS.set('or_key',$('#orkey').value.trim());LS.set('or_model',$('#ormodel').value.trim());$('#aistat').textContent='> clé enregistrée sur cet appareil'};
+async function orJson(prompt){
+  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('#orkey').value.trim()},body:JSON.stringify({model:$('#ormodel').value.trim(),messages:[{role:'user',content:prompt}]})});
+  if(!r.ok)throw new Error('OpenRouter '+r.status);
+  const t=(await r.json()).choices[0].message.content.replace(/```json|```/g,'').trim();
+  return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+}
+const askAI=p=>$('#orkey').value.trim()?orJson(p):SM.json(p,{cache:false,modelTier:'complex'});
 document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{$("#aiq").value=b.dataset.q;$("#aiq").focus()});
 const SYS=`Tu es le générateur de formules d'un synthétiseur mathématique. Tu réponds UNIQUEMENT par un objet JSON, sans texte ni balises markdown :
 {"bpm":nombre,"x0":nombre,"loop":nombre,"win":nombre,"tracks":[{"name":"court nom","expr":"...","wave":"sine|triangle|square|sawtooth","base":Hz,"vol":0-1,"decay":nombre,"rate":nombre,"ymin":nombre,"ymax":nombre}]}
@@ -335,7 +347,7 @@ Règles pour "expr" (syntaxe math.js) :
 Exemple valide (mélodie + basse) : `+JSON.stringify(PRESETS["Mélodie + basse (vidéo)"]);
 async function gen(modify){
   const q=$("#aiq").value.trim(),st=$("#aistat");
-  if(!SM){st.textContent="IA indisponible ici.";return}
+  if(!SM&&!$("#orkey").value.trim()){st.textContent="! IA indisponible ici. Mets ta clé OpenRouter (fichier téléchargé) ou ouvre le lien claude.ai connecté.";return}
   if(!q){st.textContent="> décris d'abord ce que tu veux entendre";return}
   const btns=[$("#aigo"),$("#aimod")];btns.forEach(b=>b.disabled=true);
   let msg=`Demande : ${q}`+($("#aievo").checked?"\n\nMode : suite évolutive, la musique doit continuer à évoluer sans se répéter en boucle courte (loop=0).":"\n\nMode : une boucle courte est acceptée.");
@@ -344,7 +356,7 @@ async function gen(modify){
   try{
     for(let a=0;a<2&&!ok;a++){
       st.textContent=a?"> correction d'une erreur de formule…":"> génération en cours…";
-      const out=await SM.json(SYS+"\n\n"+msg+(last?`\n\nTa réponse précédente avait cette erreur : ${last}. Corrige.`:""),{cache:false,modelTier:"complex"});
+      const out=await askAI(SYS+"\n\n"+msg+(last?`\n\nTa réponse précédente avait cette erreur : ${last}. Corrige.`:""),{cache:false,modelTier:"complex"});
       if(!out||!Array.isArray(out.tracks)||!out.tracks.length)throw new Error("réponse invalide");
       const list=out.tracks.slice(0,4).map(mk),bad=list.find(t=>t.err);
       if(bad){last=bad.err+" dans: "+bad.expr;continue}
@@ -357,7 +369,7 @@ async function gen(modify){
     }
     if(!ok)st.textContent="! formule invalide, reformule ta demande";
   }catch(e){
-    st.textContent=e&&e.code==="not_granted"?"! accès IA refusé":e&&e.code==="rate_limited"?"! trop de demandes, attends un peu":"! erreur IA, réessaie";
+    st.textContent=e instanceof TypeError?"! requête bloquée : OpenRouter ne marche que dans le fichier HTML téléchargé, pas sur le lien claude.ai":e&&e.code==="not_granted"?"! accès IA refusé":e&&e.code==="rate_limited"?"! trop de demandes, attends un peu":"! erreur IA, réessaie";
   }
   btns.forEach(b=>b.disabled=false);
 }
