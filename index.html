@@ -185,7 +185,7 @@ function render(){
     d.querySelector("[data-r]").onclick=()=>{killNode(tr);tracks.splice(i,1);render()};
     box.appendChild(d);
   });
-  cv.style.height=(46+Math.max(1,tracks.length)*(innerWidth<500?150:170))+"px";fit();
+  layout();
 }
 function setState(p){
   tracks.forEach(killNode);tracks=p.tracks.map(mk);
@@ -233,7 +233,8 @@ $("#bpm").addEventListener("change",()=>{if(playing){const x=xAt(ctx.currentTime
 /* ---------- scope ASCII ---------- */
 const cv=$("#stage"),g2=cv.getContext("2d");
 function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);g2.setTransform(d,0,0,d,0,0)}
-addEventListener("resize",render);
+function layout(){cv.style.height=(46+Math.max(1,tracks.length)*(innerWidth<500?150:170))+"px";fit()}
+let lastW=innerWidth;addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;layout()}});
 function frame(){
   const W=cv.clientWidth,H=cv.clientHeight,p=PR();
   g2.clearRect(0,0,W,H);
