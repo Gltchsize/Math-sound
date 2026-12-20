@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MATH.SOUND — fonctions maths à écouter</title>
+<meta name="claude:search" content="Synthétiseur de fonctions mathématiques en ASCII violet rose (#FF06B5), pensé pour mobile. On écrit des formules, un curseur parcourt les courbes et on les entend. Une IA génère les formules à partir d'une description. Inspiré des vidéos « math functions you can listen to ».">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07040a">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
+<style>
+:root{--p:#FF06B5;--pd:rgba(255,6,181,.45);--pf:rgba(255,6,181,.12);--bg:#07040a;--err:#ff6b6b;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--p);font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;text-shadow:0 0 6px rgba(255,6,181,.45);-webkit-text-size-adjust:100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+main{max-width:860px;margin:0 auto;padding:12px 12px 48px}
+pre.ban{margin:6px 0 0;font-size:min(2.5vw,12px);line-height:1.15;text-align:center;overflow:hidden;font-family:inherit}
+.sub{text-align:center;color:var(--pd);font-size:12px;margin:4px 0 12px}
+.box{position:relative;border:1px solid var(--p);padding:16px 10px 10px;margin:18px 0 10px;box-shadow:0 0 10px var(--pf) inset}
+.box>.t{position:absolute;top:-9px;left:10px;background:var(--bg);padding:0 6px;font-size:12px;letter-spacing:.5px}
+canvas{width:100%;display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+label{font-size:11px;color:var(--pd);display:flex;flex-direction:column;gap:3px;text-shadow:none}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--p);background:#000;border:1px dashed var(--p);border-radius:0;padding:9px 8px;min-width:0;width:100%;text-shadow:inherit}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--p) 50%),linear-gradient(135deg,var(--p) 50%,transparent 50%);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:26px}
+textarea{resize:vertical;font-size:14px;line-height:1.5}
+button{cursor:pointer;border-style:solid;font-weight:700;letter-spacing:.5px;touch-action:manipulation;min-height:44px}
+button:active,button.on{background:var(--p);color:#000;text-shadow:none}
+button.big{font-size:18px}
+button.ghost{border-style:dashed;font-weight:400;font-size:12px;min-height:36px}
+.bar{display:flex;gap:8px;margin:10px 0}
+.bar button{flex:1}
+.err{color:var(--err);font-size:12px;min-height:16px;margin-top:4px;text-shadow:none;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{width:auto;flex:0 1 auto}
+.hint{font-size:12px;color:var(--pd);margin-top:14px;text-shadow:none}
+.hint b{color:var(--p)}
+#aibox[hidden]{display:none}
+#aistat{font-size:12px;margin-top:6px;min-height:16px}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
+body::after{display:none}
+pre.ban{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;text-shadow:0 0 10px rgba(255,6,181,.65)}
+.box{border:1px solid rgba(255,6,181,.3);border-radius:16px;background:#0e0814;box-shadow:none;padding:14px 12px 12px}
+.box>.t{position:static;display:block;background:none;padding:0;margin:0 0 10px;font-weight:700;font-size:13px;letter-spacing:.3px}
+button,select,input,textarea{border-radius:10px;border:1px solid rgba(255,6,181,.4);background:#14091d}
+button{background:#FF06B5;color:#0a0510;border-color:#FF06B5;letter-spacing:0}
+button.ghost{background:transparent;color:var(--p)}
+button:active,button.on{background:#14091d;color:var(--p)}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace}
+label{font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+pre.ban{background:linear-gradient(90deg,#ff0040,#ff9900,#ffee00,#33ff66,#00e5ff,#3d5bff,#c400ff,#ff0040);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 0 7px rgba(255,6,181,.5));animation:chroma 6s linear infinite}
+@keyframes chroma{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){pre.ban{animation:none}}
+#fstat{font-size:12px;margin-top:8px;min-height:16px;color:var(--pd);word-break:break-word}
+input[type=file]{font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<pre class="ban" aria-label="MATH SOUND">
+ __  __    _  _____ _   _     ____   ___  _   _ _   _ ____
+|  \/  |  / \|_   _| | | |   / ___| / _ \| | | | \ | |  _ \
+| |\/| | / _ \ | | | |_| |   \___ \| | | | | | |  \| | | | |
+| |  | |/ ___ \| | |  _  |    ___) | |_| | |_| | |\  | |_| |
+|_|  |_/_/   \_\_| |_| |_|   |____/ \___/ \___/|_| \_|____/
+</pre>
+<div class="sub">math functions you can listen to</div>
+
+<div class="box"><span class="t">Scope</span><canvas id="stage"></canvas></div>
+
+<div class="bar"><button class="big" id="play">&#9654; Lecture</button><button id="add">+ Courbe</button></div>
+<div id="addstat" class="hint" style="margin:-2px 0 6px"></div>
+
+<div class="box" id="aibox"><span class="t">✦ IA · Générateur de formules</span>
+<textarea id="aiq" rows="3" placeholder="Décris le son : ex. « un kick techno à 130 bpm avec une mélodie triste en la mineur »"></textarea>
+<label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px;text-transform:none;font-size:13px"><input type="checkbox" id="aievo" checked style="width:auto"> Suite évolutive (ne se répète pas en boucle)</label>
+<div class="bar"><button id="aigo">&#10022; Générer</button><button id="aimod">Modifier l'actuel</button></div>
+<div class="chips">
+<button class="ghost" data-q="Une mélodie arpégée mignonne en do majeur avec une petite basse">arpège cute</button>
+<button class="ghost" data-q="Un kick techno 130 bpm et une ligne de basse sombre">kick techno</button>
+<button class="ghost" data-q="Un son de sirène qui monte et descend avec sin">sirène</button>
+<button class="ghost" data-q="Une mélodie style jeu vidéo 8-bit qui saute entre des notes">8-bit</button>
+</div>
+<div id="aistat"></div>
+</div>
+
+<div class="box"><span class="t">Importer un fichier mp4</span>
+<input id="file" type="file" accept="video/mp4,video/*,audio/*">
+<div class="grid" style="margin-top:8px"><label>Mode<select id="fmode"><option value="audio">Mélodie (son du fichier)</option><option value="video">Luminosité (image)</option></select></label><label>&nbsp;<button id="fgo">Convertir en fonction</button></label></div>
+<div id="fstat"></div></div>
+
+<div class="box"><span class="t">Réglages</span>
+<div class="grid">
+<label>PRESET<select id="preset"></select></label>
+<label>BPM<input id="bpm" type="number" inputmode="numeric" value="138" min="30" max="300"></label>
+<label>DÉBUT x<input id="x0" type="number" inputmode="numeric" value="0"></label>
+<label>BOUCLE (0=∞)<input id="loop" type="number" inputmode="numeric" value="0" min="0"></label>
+<label>LARGEUR VUE<input id="win" type="number" inputmode="numeric" value="12" min="2" max="60"></label>
+</div></div>
+
+<div id="tracks"></div>
+
+<div class="hint">
+<b>&gt; syntaxe</b> une instruction par ligne, la <b>dernière ligne</b> = y (en demi-tons).<br>
+variables : <b>x</b> · fonctions : <b>floor mod sin cos tan exp abs sqrt</b> · tableaux : <b>M = [18,16,25]</b> lus avec <b>M[i]</b> (à partir de 1).<br>
+fréquence = base × 2^(y/12). enveloppe = chute du volume à chaque note.
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),P="#FF06B5",PD="rgba(255,6,181,.38)";
+const PRESETS={
+"Mélodie + basse (vidéo)":{bpm:138,x0:0,loop:0,win:12,tracks:[
+ {expr:"M = [18,16,15,20,18,16,15,20,18,16,15,20]\ni = mod(floor(x),12)+1\nv = mod(x,1)\ny = M[i] + 2.2*exp(-18*v)",wave:"square",base:110,vol:.18,decay:4,rate:1,ymin:12,ymax:28},
+ {expr:"B = [11,11,15,15,16]\nj = mod(floor(x/2),5)+1\nt = mod(x/2,1)\ny2 = -B[j] + (B[j]+8)*exp(-8*t)",wave:"sine",base:60,vol:.7,decay:0,rate:.5,ymin:-18,ymax:10}]},
+"y = 4·tan(x²/3)":{bpm:138,x0:-6,loop:12,win:12,tracks:[
+ {expr:"y = 4*tan(x^2/3)",wave:"triangle",base:220,vol:.25,decay:0,rate:1,ymin:-12,ymax:12}]},
+"Arpège":{bpm:120,x0:0,loop:0,win:8,tracks:[
+ {expr:"A = [0,4,7,12,7,4]\ni = mod(floor(2*x),6)+1\ny = A[i] + 12*floor(mod(x,12)/6)",wave:"triangle",base:220,vol:.3,decay:3,rate:2,ymin:-2,ymax:26}]},
+"Suite évolutive (sans boucle)":{bpm:110,x0:0,loop:0,win:16,tracks:[
+ {expr:"P = [0,2,4,7,9]\nn = floor(2*x)\nh = abs(sin(n*12.9898)*43758.5453)\nk = mod(floor(h),5)+1\no = 12*mod(floor(h/5),3)\ns = 5*mod(floor(x/16),4)\nv = mod(2*x,1)\ny = P[k] + o + s + 1.2*exp(-12*v)",wave:"triangle",base:110,vol:.28,decay:3,rate:2,ymin:-2,ymax:40}]},
+"Vague douce":{bpm:90,x0:0,loop:0,win:16,tracks:[
+ {expr:"y = 7*sin(x/2) + 3*sin(x*1.5)",wave:"sine",base:220,vol:.3,decay:0,rate:1,ymin:-12,ymax:12}]}
+};
+let tracks=[],playing=false,ctx=null,master=null,t0=0,timer=null,nextT=0;
+
+function compile(tr){
+  tr.err="";tr.consts=[];tr.vars=[];
+  try{
+    const lines=tr.expr.split("\n").map(s=>s.trim()).filter(Boolean);
+    if(!lines.length)throw new Error("vide");
+    const taint=new Set(["x"]);
+    lines.forEach((l,i)=>{
+      const n=math.parse(l),asg=n.type==="AssignmentNode";
+      const src=asg?n.value:n,syms=src.filter(k=>k.isSymbolNode).map(k=>k.name);
+      const tainted=i===lines.length-1||syms.some(s=>taint.has(s));
+      if(asg&&tainted)taint.add(n.name);
+      (tainted?tr.vars:tr.consts).push(n.compile());
+    });
+    tr.scope={};tr.consts.forEach(c=>c.evaluate(tr.scope));
+    tr.cacheKey="";
+    const r=tr.raw(0);
+    if(typeof r!=="number")throw new Error("la dernière ligne doit donner un nombre");
+  }catch(e){tr.err=String(e.message||e);tr.vars=[]}
+}
+function mk(t){
+  const tr=Object.assign({name:"",expr:"y = 7*sin(x*2)",wave:"sine",base:220,vol:.3,decay:0,rate:1,ymin:-12,ymax:12},t||{});
+  ["base","vol","decay","rate","ymin","ymax"].forEach(k=>{tr[k]=Number.isFinite(+tr[k])?+tr[k]:0});
+  if(!["sine","triangle","square","sawtooth"].includes(tr.wave))tr.wave="sine";
+  if(tr.ymin>=tr.ymax){tr.ymin=-12;tr.ymax=12}
+  tr.f=x=>{try{return tr.raw(x)}catch(e){return NaN}};
+  tr.raw=x=>{
+    if(!tr.vars.length)return NaN;
+    tr.scope.x=x;let r=NaN;
+    for(const c of tr.vars)r=c.evaluate(tr.scope);
+    if(r&&r.valueOf)r=r.valueOf();
+    return typeof r==="number"?r:NaN;
+  };
+  compile(tr);return tr;
+}
+function render(){
+  const box=$("#tracks");box.innerHTML="";
+  tracks.forEach((tr,i)=>{
+    const d=document.createElement("div");d.className="box";
+    d.innerHTML=`<span class="t"></span>
+    <textarea spellcheck="false" autocapitalize="off" autocomplete="off" rows="5"></textarea><div class="err"></div>
+    <div class="grid" style="margin-top:8px">
+    <label>SON<select data-k="wave"><option value="sine">sinus</option><option value="triangle">triangle</option><option value="square">carré</option><option value="sawtooth">scie</option></select></label>
+    <label>BASE Hz<input data-k="base" type="number" inputmode="decimal"></label>
+    <label>VOLUME<input data-k="vol" type="number" inputmode="decimal" step=".05" min="0" max="1"></label>
+    <label>ENVELOPPE<input data-k="decay" type="number" inputmode="decimal" min="0"></label>
+    <label>NOTES / x<input data-k="rate" type="number" inputmode="decimal" step=".25" min=".05"></label>
+    <label>y MIN<input data-k="ymin" type="number" inputmode="decimal"></label>
+    <label>y MAX<input data-k="ymax" type="number" inputmode="decimal"></label>
+    <label>&nbsp;<button data-r>Supprimer</button></label></div>`;
+    d.querySelector(".t").textContent=`Courbe ${i+1}${tr.name?" · "+tr.name:""}`;
+    const ta=d.querySelector("textarea");ta.value=tr.expr;
+    const err=d.querySelector(".err");err.textContent=tr.err?"! "+tr.err:"";
+    ta.oninput=()=>{tr.expr=ta.value;compile(tr);err.textContent=tr.err?"! "+tr.err:""};
+    d.querySelectorAll("[data-k]").forEach(el=>{
+      el.value=tr[el.dataset.k];
+      el.oninput=()=>{const k=el.dataset.k;tr[k]=el.tagName==="SELECT"?el.value:parseFloat(el.value);if(tr.node&&k==="wave")tr.node.osc.type=tr.wave};
+    });
+    d.querySelector("[data-r]").onclick=()=>{killNode(tr);tracks.splice(i,1);render()};
+    box.appendChild(d);
+  });
+  cv.style.height=(46+Math.max(1,tracks.length)*(innerWidth<500?150:170))+"px";fit();
+}
+function setState(p){
+  tracks.forEach(killNode);tracks=p.tracks.map(mk);
+  $("#bpm").value=p.bpm;$("#x0").value=p.x0;$("#loop").value=p.loop;$("#win").value=p.win;
+  render();if(playing)restartClock();
+}
+const load=n=>setState(PRESETS[n]);
+/* ---------- audio ---------- */
+const PR=()=>({bpm:+$("#bpm").value||120,x0:+$("#x0").value||0,loop:+$("#loop").value||0,win:Math.max(2,+$("#win").value||12)});
+function xAt(t){const p=PR();let r=(t-t0)*p.bpm/60;if(p.loop>0)r=((r%p.loop)+p.loop)%p.loop;return p.x0+r}
+function mkNode(tr){const osc=ctx.createOscillator(),g=ctx.createGain();osc.type=tr.wave;g.gain.value=0;osc.connect(g).connect(master);osc.start();tr.node={osc,g}}
+function killNode(tr){if(tr.node){try{tr.node.osc.stop()}catch(e){}tr.node=null}}
+function schedule(){
+  const now=ctx.currentTime;if(nextT<now)nextT=now;
+  while(nextT<now+.15){
+    const x=xAt(nextT);
+    for(const tr of tracks){
+      if(!tr.node)mkNode(tr);
+      const y=tr.f(x);
+      if(!isFinite(y)||y<-60){tr.node.g.gain.setTargetAtTime(0,nextT,.003);continue}
+      const s=Math.max(-48,Math.min(48,y));
+      tr.node.osc.frequency.setValueAtTime(Math.max(20,Math.min(5000,tr.base*Math.pow(2,s/12))),nextT);
+      const ph=((x*tr.rate)%1+1)%1;
+      tr.node.g.gain.setTargetAtTime(tr.vol*(tr.decay>0?Math.exp(-tr.decay*ph):1),nextT,.003);
+    }
+    nextT+=.004;
+  }
+}
+function restartClock(){t0=ctx.currentTime;nextT=0}
+async function start(){
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination)}
+  await ctx.resume();restartClock();playing=true;timer=setInterval(schedule,25);
+  $("#play").textContent="■ Stop";$("#play").classList.add("on");
+}
+function stop(){playing=false;clearInterval(timer);tracks.forEach(killNode);$("#play").textContent="▶ Lecture";$("#play").classList.remove("on")}
+$("#play").onclick=()=>playing?stop():start();
+$("#preset").onchange=e=>load(e.target.value);
+$("#add").onclick=()=>{
+  const s=$("#addstat");
+  if(tracks.length>=4){s.textContent="> 4 courbes maximum";return}
+  tracks.push(mk());render();
+  s.textContent="> courbe "+tracks.length+" ajoutée dans le scope (formule modifiable plus bas)";
+};
+$("#bpm").addEventListener("change",()=>{if(playing){const x=xAt(ctx.currentTime),p=PR();t0=ctx.currentTime-(x-p.x0)*60/p.bpm}});
+/* ---------- scope ASCII ---------- */
+const cv=$("#stage"),g2=cv.getContext("2d");
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);g2.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",render);
+function frame(){
+  const W=cv.clientWidth,H=cv.clientHeight,p=PR();
+  g2.clearRect(0,0,W,H);
+  const x=playing?xAt(ctx.currentTime):p.x0,left=p.x0+Math.floor((x-p.x0)/p.win)*p.win;
+  const n=Math.max(1,tracks.length),ph=H/n,N=Math.max(120,Math.floor(W/2));
+  tracks.forEach((tr,i)=>{
+    const top=i*ph+20,bot=(i+1)*ph-10,span=tr.ymax-tr.ymin||1;
+    const sx=v=>(v-left)/p.win*W,sy=v=>bot-(v-tr.ymin)/span*(bot-top);
+    g2.shadowBlur=0;g2.fillStyle=PD;g2.font="11px system-ui";g2.textAlign="left";
+    g2.fillText(`${i+1} · ${tr.wave} · ${tr.base} Hz`,2,i*ph+12);
+    g2.strokeStyle="rgba(255,6,181,.22)";g2.lineWidth=1;g2.beginPath();
+    const zy=Math.max(top,Math.min(bot,sy(0)));g2.moveTo(0,zy);g2.lineTo(W,zy);
+    if(0>=left&&0<=left+p.win){g2.moveTo(sx(0),top);g2.lineTo(sx(0),bot)}
+    g2.stroke();
+    if(tr.err){g2.fillStyle="#ff6b6b";g2.fillText("! "+tr.err.slice(0,60),2,top+14);return}
+    const key=[tr.expr,left,p.win,N].join("|");
+    if(tr.ck2!==key){tr.ck2=key;tr.pts=[];for(let k=0;k<=N;k++){const px=left+k/N*p.win;tr.pts.push([px,tr.f(px)])}}
+    const path=()=>{g2.beginPath();let prev=null;
+      for(const[px,py]of tr.pts){
+        if(!isFinite(py)){prev=null;continue}
+        const X=sx(px),Y=sy(Math.max(tr.ymin-span,Math.min(tr.ymax+span,py)));
+        if(prev&&Math.abs(py-prev)<span*.6)g2.lineTo(X,Y);else g2.moveTo(X,Y);
+        prev=py;
+      }g2.stroke()};
+    g2.save();g2.beginPath();g2.rect(0,top-4,W,bot-top+8);g2.clip();
+    g2.lineWidth=2.5;g2.lineJoin="round";
+    g2.strokeStyle="rgba(255,6,181,.65)";path();
+    const cx=sx(x);
+    g2.save();g2.beginPath();g2.rect(0,0,playing?cx:0,H);g2.clip();
+    g2.strokeStyle=P;g2.shadowColor=P;g2.shadowBlur=10;path();g2.restore();
+    const y=tr.f(x);
+    if(isFinite(y)&&playing){
+      const Y=Math.max(top,Math.min(bot,sy(y)));
+      g2.shadowBlur=0;g2.fillStyle="rgba(255,6,181,.3)";g2.beginPath();g2.arc(cx,Y,14,0,7);g2.fill();
+      g2.fillStyle="#fff";g2.shadowColor=P;g2.shadowBlur=12;g2.beginPath();g2.arc(cx,Y,5,0,7);g2.fill();
+    }
+    g2.restore();
+  });
+  g2.shadowBlur=0;g2.fillStyle=PD;g2.font="11px system-ui";g2.textAlign="right";g2.fillText(p.bpm+" BPM",W-2,12);g2.textAlign="left";
+  requestAnimationFrame(frame);
+}
+function frameAscii(){
+  const W=cv.clientWidth,H=cv.clientHeight,p=PR();
+  g2.clearRect(0,0,W,H);
+  const fs=W<500?10:12;g2.font=fs+"px ui-monospace,Menlo,Consolas,monospace";g2.textBaseline="top";
+  const cw=g2.measureText("M").width,ch=fs*1.2,cols=Math.floor(W/cw);
+  const x=playing?xAt(ctx.currentTime):p.x0,left=p.x0+Math.floor((x-p.x0)/p.win)*p.win;
+  const n=Math.max(1,tracks.length),ph=H/n;
+  g2.shadowColor=P;
+  tracks.forEach((tr,i)=>{
+    const top=i*ph+16,rows=Math.max(4,Math.floor((ph-20)/ch)),span=tr.ymax-tr.ymin||1;
+    g2.shadowBlur=0;g2.fillStyle=PD;g2.fillText(`#${i+1} ${tr.wave} ${tr.base}Hz`,0,i*ph+2);
+    const rowOf=y=>Math.max(-1,Math.min(rows,Math.round((tr.ymax-y)/span*(rows-1))));
+    const zr=rowOf(0);
+    if(zr>=0&&zr<rows){g2.fillStyle="rgba(255,6,181,.2)";g2.fillText("-".repeat(cols),0,top+zr*ch)}
+    if(tr.err){g2.fillStyle="#ff6b6b";g2.fillText("! "+tr.err.slice(0,cols-3),0,top+ch);return}
+    const key=[tr.expr,left,p.win,cols,rows,tr.ymin,tr.ymax].join("|");
+    if(tr.ck!==key){tr.ck=key;tr.col=[];for(let c=0;c<cols;c++)tr.col.push(tr.f(left+(c+.5)/cols*p.win))}
+    const cur=playing?Math.floor((x-left)/p.win*cols):-1;
+    let prev=null;
+    for(let c=0;c<cols;c++){
+      const y=tr.col[c];if(!isFinite(y)){prev=null;continue}
+      const r=rowOf(y),played=c<=cur;
+      g2.fillStyle=played?P:PD;g2.shadowBlur=played?8:0;
+      const px=c*cw;
+      if(prev!==null&&Math.abs(y-prev.y)<span*.6){
+        const a=Math.min(r,prev.r),b=Math.max(r,prev.r);
+        for(let k=a+1;k<b;k++)if(k>=0&&k<rows)g2.fillText("|",px,top+k*ch);
+      }
+      if(r>=0&&r<rows)g2.fillText("#",px,top+r*ch);
+      prev={y,r};
+    }
+    const y=tr.f(x);
+    if(isFinite(y)&&playing){
+      const r=Math.max(0,Math.min(rows-1,rowOf(y))),cx=Math.max(1,Math.min(cols-2,cur))*cw;
+      g2.shadowBlur=18;g2.fillStyle="#fff";g2.fillText("@",cx,top+r*ch);
+      g2.fillStyle=P;g2.fillText("(",cx-cw,top+r*ch);g2.fillText(")",cx+cw,top+r*ch);
+    }
+  });
+  g2.shadowBlur=0;g2.fillStyle=PD;g2.textAlign="right";g2.fillText(p.bpm+" BPM",W-2,2);g2.textAlign="left";
+  requestAnimationFrame(frame);
+}
+/* ---------- IA ---------- */
+let SM=null;
+(async()=>{try{SM=await window.claude?.use("sample")}catch(e){SM=null}if(!SM)$("#aibox").hidden=true})();
+document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{$("#aiq").value=b.dataset.q;$("#aiq").focus()});
+const SYS=`Tu es le générateur de formules d'un synthétiseur mathématique. Tu réponds UNIQUEMENT par un objet JSON, sans texte ni balises markdown :
+{"bpm":nombre,"x0":nombre,"loop":nombre,"win":nombre,"tracks":[{"name":"court nom","expr":"...","wave":"sine|triangle|square|sawtooth","base":Hz,"vol":0-1,"decay":nombre,"rate":nombre,"ymin":nombre,"ymax":nombre}]}
+Règles pour "expr" (syntaxe math.js) :
+- plusieurs instructions séparées par \\n ; la DERNIÈRE ligne est la valeur y en demi-tons (elle doit valoir un nombre pour tout x).
+- variable de temps : x (1 unité = 1 temps). Fonctions : floor mod sin cos tan exp abs sqrt min max, puissance avec ^ , constantes pi, e.
+- tableaux : M = [18,16,25] puis lecture M[i] avec i entier à partir de 1 (ex. i = mod(floor(x),3)+1). Pas de boucles, pas de définition de fonction.
+- fréquence jouée = base * 2^(y/12). Mélodie : base 110 à 440, wave square ou triangle, vol 0.15 à 0.3. Basse / kick : wave sine, base ~60, vol ~0.7, y qui chute vite (ex: -B[j] + (B[j]+8)*exp(-8*t)).
+- decay = vitesse de chute du volume à chaque note (0 = volume constant), rate = nombre de notes par unité de x (enveloppe = fractionnaire de x*rate).
+- ymin/ymax doivent encadrer les valeurs de y. loop=0 pour que le temps x continue indéfiniment, ou un nombre de temps pour boucler. 1 à 4 courbes.
+- y < -60 = silence (pause). Un indice hors du tableau = silence aussi (fin de la suite).
+- Suite évolutive : évite de répéter un petit motif avec mod(floor(x),n). Préfère des tableaux longs (32 à 64 notes) lus une seule fois avec floor(x)+1, ou une transposition qui change avec floor(x/8) ou floor(x/16), ou des notes pseudo-aléatoires reproductibles comme h = abs(sin(n*12.9898)*43758.5453) avec k = mod(floor(h),5)+1 sur une gamme pentatonique P = [0,2,4,7,9].
+Exemple valide (mélodie + basse) : `+JSON.stringify(PRESETS["Mélodie + basse (vidéo)"]);
+async function gen(modify){
+  const q=$("#aiq").value.trim(),st=$("#aistat");
+  if(!SM){st.textContent="IA indisponible ici.";return}
+  if(!q){st.textContent="> décris d'abord ce que tu veux entendre";return}
+  const btns=[$("#aigo"),$("#aimod")];btns.forEach(b=>b.disabled=true);
+  let msg=`Demande : ${q}`+($("#aievo").checked?"\n\nMode : suite évolutive, la musique doit continuer à évoluer sans se répéter en boucle courte (loop=0).":"\n\nMode : une boucle courte est acceptée.");
+  if(modify)msg+=`\n\nÉtat actuel à modifier :\n`+JSON.stringify({...PR(),tracks:tracks.map(({expr,wave,base,vol,decay,rate,ymin,ymax,name})=>({name,expr,wave,base,vol,decay,rate,ymin,ymax}))});
+  let ok=false,last="";
+  try{
+    for(let a=0;a<2&&!ok;a++){
+      st.textContent=a?"> correction d'une erreur de formule…":"> génération en cours…";
+      const out=await SM.json(SYS+"\n\n"+msg+(last?`\n\nTa réponse précédente avait cette erreur : ${last}. Corrige.`:""),{cache:false,modelTier:"complex"});
+      if(!out||!Array.isArray(out.tracks)||!out.tracks.length)throw new Error("réponse invalide");
+      const list=out.tracks.slice(0,4).map(mk),bad=list.find(t=>t.err);
+      if(bad){last=bad.err+" dans: "+bad.expr;continue}
+      const num=(v,d)=>Number.isFinite(+v)&&+v!==0?+v:d;
+      tracks.forEach(killNode);tracks=list;
+      $("#bpm").value=Math.max(30,Math.min(300,num(out.bpm,PR().bpm)));$("#x0").value=Number.isFinite(+out.x0)?+out.x0:0;
+      $("#loop").value=Number.isFinite(+out.loop)?+out.loop:0;$("#win").value=Math.max(2,Math.min(60,num(out.win,12)));
+      render();if(playing)restartClock();ok=true;
+      st.textContent="> ok — "+list.length+" courbe(s) générée(s), appuie sur PLAY";
+    }
+    if(!ok)st.textContent="! formule invalide, reformule ta demande";
+  }catch(e){
+    st.textContent=e&&e.code==="not_granted"?"! accès IA refusé":e&&e.code==="rate_limited"?"! trop de demandes, attends un peu":"! erreur IA, réessaie";
+  }
+  btns.forEach(b=>b.disabled=false);
+}
+$("#aigo").onclick=()=>gen(false);$("#aimod").onclick=()=>gen(true);
+/* ---------- import mp4 -> fonction ---------- */
+const FS=m=>{$('#fstat').textContent=m},sleep=ms=>new Promise(r=>setTimeout(r,ms)),NPS=4;
+async function audioNotes(file){
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  let ab;try{ab=await ac.decodeAudioData(await file.arrayBuffer())}catch(e){ac.close();throw new Error('pas de son lisible dans ce fichier')}
+  ac.close();
+  const f=Math.max(1,Math.round(ab.sampleRate/11025)),sr=ab.sampleRate/f,ch=ab.getChannelData(0),L=Math.floor(ch.length/f),d=new Float32Array(L);
+  for(let i=0;i<L;i++){let s=0;for(let k=0;k<f;k++)s+=ch[i*f+k];d[i]=s/f}
+  const steps=Math.min(600,Math.floor(L/sr*NPS)),W=1024,lo=Math.floor(sr/1000),hi=Math.floor(sr/80),out=[];
+  for(let n=0;n<steps;n++){
+    if(n%25===0){FS('> analyse du son '+n+' / '+steps);await sleep(0)}
+    const s0=Math.floor(n/NPS*sr);if(s0+W+hi>=L){out.push(null);continue}
+    let e=0;for(let i=0;i<W;i++)e+=d[s0+i]*d[s0+i];
+    if(Math.sqrt(e/W)<.015){out.push(null);continue}
+    const r=[];let mx=0;
+    for(let l=lo;l<=hi;l++){let c=0;for(let i=0;i<W;i++)c+=d[s0+i]*d[s0+i+l];r[l]=c/e;if(r[l]>mx)mx=r[l]}
+    if(mx<.45){out.push(null);continue}
+    let best=0;
+    for(let l=lo+1;l<hi;l++)if(r[l]>=.9*mx&&r[l]>=r[l-1]&&r[l]>=r[l+1]){best=l;break}
+    out.push(best?Math.max(-12,Math.min(36,Math.round(12*Math.log2(sr/best/110)))):null);
+  }
+  return out;
+}
+async function videoNotes(file){
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
+  await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=()=>ko(new Error('vidéo illisible'))});
+  const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d',{willReadFrequently:true});
+  const steps=Math.min(240,Math.floor((v.duration||1)*NPS)),P=[0,2,4,7,9],lums=[];
+  for(let n=0;n<steps;n++){
+    v.currentTime=Math.min(Math.max(0,v.duration-.05),n/NPS);
+    await Promise.race([new Promise(r=>{v.onseeked=r}),sleep(1500)]);
+    g.drawImage(v,0,0,24,24);const px=g.getImageData(0,0,24,24).data;let s=0;
+    for(let i=0;i<px.length;i+=4)s+=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];
+    lums.push(s/576);
+    if(n%8===0)FS('> image '+n+' / '+steps);
+  }
+  URL.revokeObjectURL(v.src);
+  const mn=Math.min(...lums),mxl=Math.max(...lums),rg=(mxl-mn)||1;
+  return lums.map(l=>{const idx=Math.min(14,Math.floor((l-mn)/rg*15));return 12*Math.floor(idx/5)+P[idx%5]});
+}
+$('#fgo').onclick=async()=>{
+  const f=$('#file').files[0];if(!f){FS('> choisis un fichier mp4 pour commencer');return}
+  const b=$('#fgo');b.disabled=true;
+  try{
+    FS('> analyse en cours…');
+    const notes=$('#fmode').value==='audio'?await audioNotes(f):await videoNotes(f);
+    const vals=notes.filter(v=>v!==null);
+    if(!vals.length)throw new Error('aucune note détectée (son pas assez net ?)');
+    const lo=Math.min(...vals),hi=Math.max(...vals),M=notes.map(v=>v===null?-99:v);
+    const tr={name:f.name.slice(0,24),expr:'M = ['+M.join(',')+']\ni = floor(x)+1\nv = mod(x,1)\ny = M[i] + 1.5*exp(-14*v)',wave:'triangle',base:110,vol:.3,decay:3,rate:1,ymin:lo-3,ymax:hi+3};
+    stop();setState({bpm:NPS*60,x0:0,loop:0,win:16,tracks:[tr]});
+    FS('> ok — '+notes.length+' notes ('+vals.length+' jouées), la suite joue une fois jusqu\'au bout. Appuie sur Lecture');
+  }catch(e){FS('! '+(e.message||'échec de la conversion'))}
+  b.disabled=false;
+};
+Object.keys(PRESETS).forEach(k=>{const o=document.createElement("option");o.textContent=k;$("#preset").appendChild(o)});
+load(Object.keys(PRESETS)[0]);frame();
+</script>
+</body>
+</html>
