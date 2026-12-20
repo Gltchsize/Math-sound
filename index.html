@@ -6,6 +6,7 @@
 <meta name="claude:search" content="Synthétiseur de fonctions mathématiques en ASCII violet rose (#FF06B5), pensé pour mobile. On écrit des formules, un curseur parcourt les courbes et on les entend. Une IA génère les formules à partir d'une description. Inspiré des vidéos « math functions you can listen to ».">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07040a">
+<script src="https://js.puter.com/v2/"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
 <style>
 :root{--p:#FF06B5;--pd:rgba(255,6,181,.45);--pf:rgba(255,6,181,.12);--bg:#07040a;--err:#ff6b6b;color-scheme:dark;
@@ -321,17 +322,30 @@ function frameAscii(){
 }
 /* ---------- IA ---------- */
 let SM=null;
-(async()=>{try{SM=await window.claude?.use("sample")}catch(e){SM=null}if(!SM&&!$("#orkey").value.trim())$("#aistat").textContent="! IA indisponible ici. Mets ta clé OpenRouter (fichier téléchargé) ou ouvre le lien claude.ai connecté."})();
+(async()=>{try{SM=await window.claude?.use("sample")}catch(e){SM=null}if(!SM&&!window.puter&&!$("#orkey").value.trim())$("#aistat").textContent="! IA indisponible ici. Mets ta clé OpenRouter (fichier téléchargé) ou ouvre le lien claude.ai connecté."})();
 const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 $('#orkey').value=LS.get('or_key');$('#ormodel').value=LS.get('or_model')||$('#ormodel').value;
 $('#orsave').onclick=()=>{LS.set('or_key',$('#orkey').value.trim());LS.set('or_model',$('#ormodel').value.trim());$('#aistat').textContent='> clé enregistrée sur cet appareil'};
 async function orJson(prompt){
-  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('#orkey').value.trim()},body:JSON.stringify({model:$('#ormodel').value.trim(),messages:[{role:'user',content:prompt}]})});
-  if(!r.ok)throw new Error('OpenRouter '+r.status);
+  const key=$('#orkey').value.replace(/[^\x21-\x7E]/g,''),body=JSON.stringify({model:$('#ormodel').value.trim(),messages:[{role:'user',content:prompt}]}),h={'Content-Type':'application/json','Authorization':'Bearer '+key};
+  let r;
+  r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:h,body});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('OpenRouter '+r.status+(m?' : '+m:''))}
   const t=(await r.json()).choices[0].message.content.replace(/```json|```/g,'').trim();
   return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
 }
-const askAI=p=>$('#orkey').value.trim()?orJson(p):SM.json(p,{cache:false,modelTier:'complex'});
+async function puterJson(prompt){
+  const r=await puter.ai.chat(prompt),m=r&&r.message?r.message.content:r;
+  const t=String(typeof m==='string'?m:Array.isArray(m)?m.map(c=>c.text||'').join(''):r).replace(/```json|```/g,'').trim();
+  return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+}
+const askAI=async p=>{
+  const k=$('#orkey').value.trim();
+  if(k){try{return await orJson(p)}catch(e){if(e instanceof TypeError&&window.puter)return puterJson(p);throw e}}
+  if(SM)return SM.json(p,{cache:false,modelTier:'complex'});
+  if(window.puter)return puterJson(p);
+  throw new Error('aucune IA disponible');
+};
 document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{$("#aiq").value=b.dataset.q;$("#aiq").focus()});
 const SYS=`Tu es le générateur de formules d'un synthétiseur mathématique. Tu réponds UNIQUEMENT par un objet JSON, sans texte ni balises markdown :
 {"bpm":nombre,"x0":nombre,"loop":nombre,"win":nombre,"tracks":[{"name":"court nom","expr":"...","wave":"sine|triangle|square|sawtooth","base":Hz,"vol":0-1,"decay":nombre,"rate":nombre,"ymin":nombre,"ymax":nombre}]}
@@ -347,7 +361,7 @@ Règles pour "expr" (syntaxe math.js) :
 Exemple valide (mélodie + basse) : `+JSON.stringify(PRESETS["Mélodie + basse (vidéo)"]);
 async function gen(modify){
   const q=$("#aiq").value.trim(),st=$("#aistat");
-  if(!SM&&!$("#orkey").value.trim()){st.textContent="! IA indisponible ici. Mets ta clé OpenRouter (fichier téléchargé) ou ouvre le lien claude.ai connecté.";return}
+  if(!SM&&!window.puter&&!$("#orkey").value.trim()){st.textContent="! IA indisponible ici. Mets ta clé OpenRouter (fichier téléchargé) ou ouvre le lien claude.ai connecté.";return}
   if(!q){st.textContent="> décris d'abord ce que tu veux entendre";return}
   const btns=[$("#aigo"),$("#aimod")];btns.forEach(b=>b.disabled=true);
   let msg=`Demande : ${q}`+($("#aievo").checked?"\n\nMode : suite évolutive, la musique doit continuer à évoluer sans se répéter en boucle courte (loop=0).":"\n\nMode : une boucle courte est acceptée.");
@@ -369,7 +383,7 @@ async function gen(modify){
     }
     if(!ok)st.textContent="! formule invalide, reformule ta demande";
   }catch(e){
-    st.textContent=e instanceof TypeError?"! requête bloquée : OpenRouter ne marche que dans le fichier HTML téléchargé, pas sur le lien claude.ai":e&&e.code==="not_granted"?"! accès IA refusé":e&&e.code==="rate_limited"?"! trop de demandes, attends un peu":"! erreur IA, réessaie";
+    st.textContent=e instanceof TypeError?"! impossible de joindre OpenRouter ("+(e.message||"réseau")+"). Vérifie ta clé (sans espace), ton bloqueur de pub / Brave Shields et ta connexion.":e&&e.code==="not_granted"?"! accès IA refusé":e&&e.code==="rate_limited"?"! trop de demandes, attends un peu":"! erreur IA : "+((e&&e.message)||"réessaie");
   }
   btns.forEach(b=>b.disabled=false);
 }
